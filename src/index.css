@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 25% 10%;
+    --foreground: 45 20% 85%;
+
+    --card: 220 20% 14%;
+    --card-foreground: 45 20% 85%;
+
+    --popover: 220 20% 14%;
+    --popover-foreground: 45 20% 85%;
+
+    --primary: 40 65% 50%;
+    --primary-foreground: 220 25% 10%;
+
+    --secondary: 210 30% 22%;
+    --secondary-foreground: 45 20% 85%;
+
+    --muted: 215 20% 18%;
+    --muted-foreground: 215 15% 55%;
+
+    --accent: 200 70% 45%;
+    --accent-foreground: 220 25% 10%;
+
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 215 20% 22%;
+    --input: 215 20% 22%;
+    --ring: 40 65% 50%;
+
+    --radius: 0.375rem;
+
+    /* Game-specific tokens */
+    --ocean-deep: 210 60% 18%;
+    --ocean-mid: 205 55% 28%;
+    --ocean-light: 200 50% 38%;
+    --ocean-shallow: 195 45% 48%;
+    --land: 140 25% 30%;
+    --land-beach: 45 40% 55%;
+    --brass: 40 65% 50%;
+    --brass-light: 42 70% 65%;
+    --brass-dark: 38 60% 35%;
+    --hull-gray: 210 10% 40%;
+    --hull-red: 0 50% 40%;
+    --hull-blue: 210 50% 40%;
+    --hull-brown: 30 40% 30%;
+    --grid-line: 210 30% 25%;
+    --hex-hover: 40 65% 50%;
+
+    --sidebar-background: 220 20% 12%;
+    --sidebar-foreground: 45 20% 85%;
+    --sidebar-primary: 40 65% 50%;
+    --sidebar-primary-foreground: 220 25% 10%;
+    --sidebar-accent: 210 30% 22%;
+    --sidebar-accent-foreground: 45 20% 85%;
+    --sidebar-border: 215 20% 22%;
+    --sidebar-ring: 40 65% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-body;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+@layer utilities {
+  .hex-glow {
+    filter: drop-shadow(0 0 6px hsl(var(--brass) / 0.4));
+  }
+  .panel-shadow {
+    box-shadow: 0 4px 24px -4px hsl(var(--background) / 0.8), inset 0 1px 0 hsl(var(--brass) / 0.1);
+  }
+  .brass-border {
+    border: 1px solid hsl(var(--brass) / 0.3);
+  }
+}
