@@ -5,7 +5,9 @@ import { PanelsTab } from "./workspace/PanelsTab";
 import { RetailerTab } from "./workspace/RetailerTab";
 import { BatteryTab } from "./workspace/BatteryTab";
 import { RawTab } from "./workspace/RawTab";
+import { ImpactTab } from "./workspace/ImpactTab";
 import type { Workspace } from "@/lib/csvParser";
+import { loadWorkspace } from "@/lib/csvParser";
 
 interface WorkspacePageProps {
   workspace: Workspace;
@@ -16,24 +18,33 @@ const TABS: Tab[] = [
   { id: "panels", label: "Panels" },
   { id: "retailer", label: "Retailer" },
   { id: "battery", label: "Battery" },
+  { id: "impact", label: "Impact" },
   { id: "raw", label: "Raw Data" },
 ];
 
-function WorkspacePage({ workspace }: WorkspacePageProps) {
+function WorkspacePage({ workspace: initialWorkspace }: WorkspacePageProps) {
   const [activeTab, setActiveTab] = useState("usage");
+  const [workspace, setWorkspace] = useState(initialWorkspace);
+
+  const reloadWorkspace = () => {
+    const ws = loadWorkspace(workspace.fileName);
+    if (ws) setWorkspace(ws);
+  };
 
   const renderTab = () => {
     switch (activeTab) {
       case "usage":
         return <UsageTab workspace={workspace} />;
       case "panels":
-        return <PanelsTab workspace={workspace} />;
+        return <PanelsTab workspace={workspace} onUpdate={reloadWorkspace} />;
       case "retailer":
         return <RetailerTab workspace={workspace} />;
       case "battery":
         return <BatteryTab />;
       case "raw":
         return <RawTab workspace={workspace} />;
+      case "impact":
+        return <ImpactTab workspace={workspace} />;
       default:
         return null;
     }

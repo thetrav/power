@@ -20,6 +20,7 @@ import { GenerationChart } from "@/components/GenerationChart";
 
 interface PanelsTabProps {
   workspace: Workspace;
+  onUpdate?: () => void;
 }
 
 interface CurveParams {
@@ -28,8 +29,9 @@ interface CurveParams {
   gradientPercent: number;
 }
 
-export function PanelsTab({ workspace }: PanelsTabProps) {
-  const [maxValue, setMaxValue] = useState(0.35);
+export function PanelsTab({ workspace, onUpdate }: PanelsTabProps) {
+  const [wPerPanel, setWPerPanel] = useState(440);
+  const [efficiency, setEfficiency] = useState(80);
   const [summer, setSummer] = useState<CurveParams>({
     firstLight: 11,
     lastLight: 42,
@@ -42,6 +44,8 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
   });
   const [panelCount, setPanelCount] = useState(workspace.panelCount ?? 0);
   const [profile, setProfile] = useState<{ summer: number[]; winter: number[] } | null>(null);
+
+  const maxValue = (wPerPanel / 1000) * 0.5 * (efficiency / 100);
 
   const timeToIndex = (time: string): number => {
     const [hours, minutes] = time.split(":").map(Number);
@@ -89,18 +93,16 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
       panelCount,
       panelProfile: scaledSummer,
       winterProfile: scaledWinter,
+      generationData: undefined,
     };
     updateWorkspace(updated);
+    onUpdate?.();
   };
 
   const handlePanelCountChange = (value: number) => {
     setPanelCount(value);
     const updated = { ...workspace, panelCount: value };
     updateWorkspace(updated);
-  };
-
-  const handleMaxValueChange = (value: number) => {
-    setMaxValue(value);
   };
 
   const handleGenerateYear = () => {
@@ -114,6 +116,7 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
     }
     const updated = { ...workspace, generationData: generation };
     updateWorkspace(updated);
+    onUpdate?.();
   };
 
   const chartData = Array.from({ length: 24 }, (_, hour) => {
@@ -149,12 +152,20 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
               />
             </div>
             <div>
-              <label className="text-sm">Max Value (kWh)</label>
+              <label className="text-sm">W per panel</label>
               <Input
                 type="number"
-                step="5"
-                value={maxValue}
-                onChange={(e) => handleMaxValueChange(Number(e.target.value))}
+                value={wPerPanel}
+                onChange={(e) => setWPerPanel(Number(e.target.value))}
+                className="w-32"
+              />
+            </div>
+            <div>
+              <label className="text-sm">Efficiency (%)</label>
+              <Input
+                type="number"
+                value={efficiency}
+                onChange={(e) => setEfficiency(Number(e.target.value))}
                 className="w-32"
               />
             </div>
