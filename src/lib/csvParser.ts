@@ -7,6 +7,8 @@ export interface ParsedData {
 export interface Workspace {
   fileName: string;
   data: ParsedData;
+  panelCount?: number;
+  costKwh?: number;
 }
 
 export interface WorkspaceList {
@@ -181,6 +183,10 @@ export function saveWorkspace(workspace: Workspace): void {
     },
   };
   localStorage.setItem(workspace.fileName, JSON.stringify(serialized));
+}
+
+export function updateWorkspace(workspace: Workspace): void {
+  saveWorkspace(workspace);
 }
 
 export function loadWorkspace(fileName: string): Workspace | null {
