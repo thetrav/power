@@ -15,7 +15,8 @@ import {
 } from "recharts";
 import type { Workspace } from "@/lib/csvParser";
 import { updateWorkspace } from "@/lib/csvParser";
-import { generateLinearCurve } from "@/lib/panel";
+import { generateLinearCurve, interpolate } from "@/lib/panel";
+import { GenerationChart } from "@/components/GenerationChart";
 
 interface PanelsTabProps {
   workspace: Workspace;
@@ -87,6 +88,7 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
       ...workspace,
       panelCount,
       panelProfile: scaledSummer,
+      winterProfile: scaledWinter,
     };
     updateWorkspace(updated);
   };
@@ -99,6 +101,19 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
 
   const handleMaxValueChange = (value: number) => {
     setMaxValue(value);
+  };
+
+  const handleGenerateYear = () => {
+    const start = workspace.data.startDate;
+    const end = workspace.data.endDate;
+    const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    const generation: number[][] = [];
+    for (let d = 0; d <= days; d++) {
+      const date = new Date(start.getTime() + d * 24 * 60 * 60 * 1000);
+      generation.push(interpolate(date, workspace.panelProfile!, workspace.winterProfile!));
+    }
+    const updated = { ...workspace, generationData: generation };
+    updateWorkspace(updated);
   };
 
   const chartData = Array.from({ length: 24 }, (_, hour) => {
@@ -261,6 +276,23 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
                 />
               </LineChart>
             </ChartContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      {profile && workspace.panelProfile && workspace.winterProfile && (
+        <Button onClick={handleGenerateYear} className="w-full">
+          Generate Year
+        </Button>
+      )}
+
+      {workspace.generationData && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Generated Generation (kWh)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GenerationChart workspace={workspace} />
           </CardContent>
         </Card>
       )}

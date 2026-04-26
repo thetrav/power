@@ -34,3 +34,46 @@ export function generateLinearCurve(params: LinearCurveParams): number[] {
 
   return result;
 }
+
+export function interpolate(
+  date: Date,
+  summerCurve: number[],
+  winterCurve: number[],
+): number[] {
+  if (summerCurve.length !== winterCurve.length) {
+    throw new Error("Curves must be the same length");
+  }
+
+  const dayOfYear = getDayOfYear(date);
+
+  // Southern hemisphere: peak summer at Dec 21 (~day 355)
+  const summerSolstice = 355;
+
+  // Convert to radians over yearly cycle
+  const angle = ((dayOfYear - summerSolstice) / 365) * 2 * Math.PI;
+
+  // Cosine gives:
+  // 1 at summer solstice
+  // 0 at equinox
+  // -1 at winter solstice
+  const seasonalFactor = Math.cos(angle);
+
+  // Map from [-1, 1] → [0, 1]
+  const summerWeight = (seasonalFactor + 1) / 2;
+  const winterWeight = 1 - summerWeight;
+
+  return summerCurve.map((s, i) => {
+    const w = winterCurve[i];
+    return s * summerWeight + w * winterWeight;
+  });
+}
+
+function getDayOfYear(date: Date): number {
+  const start = new Date(date.getFullYear(), 0, 0);
+  const diff =
+    date.getTime() -
+    start.getTime() +
+    (start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000;
+
+  return Math.floor(diff / (1000 * 60 * 60 * 24));
+}

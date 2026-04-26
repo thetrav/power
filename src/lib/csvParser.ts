@@ -10,6 +10,8 @@ export interface Workspace {
   panelCount?: number;
   costKwh?: number;
   panelProfile?: number[];
+  winterProfile?: number[];
+  generationData?: number[][];
 }
 
 export interface WorkspaceList {
