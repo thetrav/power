@@ -38,7 +38,7 @@ function WorkspacePage({ workspace: initialWorkspace }: WorkspacePageProps) {
       case "panels":
         return <PanelsTab workspace={workspace} onUpdate={reloadWorkspace} />;
       case "retailer":
-        return <RetailerTab workspace={workspace} />;
+        return <RetailerTab workspace={workspace} onUpdate={reloadWorkspace} />;
       case "battery":
         return <BatteryTab />;
       case "raw":

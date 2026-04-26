@@ -6,15 +6,17 @@ import { updateWorkspace } from "@/lib/csvParser";
 
 interface RetailerTabProps {
   workspace: Workspace;
+  onUpdate?: () => void;
 }
 
-export function RetailerTab({ workspace }: RetailerTabProps) {
+export function RetailerTab({ workspace, onUpdate }: RetailerTabProps) {
   const [costKwh, setCostKwh] = useState(workspace.costKwh ?? 0);
 
   const handleChange = (value: number) => {
     setCostKwh(value);
     const updated = { ...workspace, costKwh: value };
     updateWorkspace(updated);
+    onUpdate?.();
   };
 
   return (
