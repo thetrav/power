@@ -9,6 +9,7 @@ export interface Workspace {
   data: ParsedData;
   panelCount?: number;
   costKwh?: number;
+  panelProfile?: number[];
 }
 
 export interface WorkspaceList {
