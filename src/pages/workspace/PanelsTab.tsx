@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import type { Workspace } from "@/lib/csvParser";
 import { updateWorkspace } from "@/lib/csvParser";
-import { generateLinearCurve, type LinearCurveParams } from "@/lib/panel";
+import { generateLinearCurve } from "@/lib/panel";
 
 interface PanelsTabProps {
   workspace: Workspace;
@@ -24,22 +24,20 @@ interface PanelsTabProps {
 interface CurveParams {
   firstLight: number;
   lastLight: number;
-  maxValue: number;
-  gradient: number;
+  gradientPercent: number;
 }
 
 export function PanelsTab({ workspace }: PanelsTabProps) {
+  const [maxValue, setMaxValue] = useState(0.35);
   const [summer, setSummer] = useState<CurveParams>({
     firstLight: 11,
     lastLight: 42,
-    maxValue: 0.35,
-    gradient: 1.2,
+    gradientPercent: 20,
   });
   const [winter, setWinter] = useState<CurveParams>({
     firstLight: 14,
     lastLight: 35,
-    maxValue: 0.35,
-    gradient: 1.8,
+    gradientPercent: 10,
   });
   const [panelCount, setPanelCount] = useState(workspace.panelCount ?? 0);
   const [profile, setProfile] = useState<{ summer: number[]; winter: number[] } | null>(null);
@@ -64,8 +62,21 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
   };
 
   const handleGenerate = () => {
-    const summerRaw = generateLinearCurve(summer);
-    const winterRaw = generateLinearCurve(winter);
+    const summerParams = {
+      firstLight: summer.firstLight,
+      lastLight: summer.lastLight,
+      maxValue,
+      gradientKw: maxValue*summer.gradientPercent/100,
+    };
+    const winterParams = {
+      firstLight: winter.firstLight,
+      lastLight: winter.lastLight,
+      maxValue,
+      gradientKw: maxValue*winter.gradientPercent/100,
+    };
+
+    const summerRaw = generateLinearCurve(summerParams);
+    const winterRaw = generateLinearCurve(winterParams);
 
     const scaledSummer = summerRaw.map((v) => v * panelCount);
     const scaledWinter = winterRaw.map((v) => v * panelCount);
@@ -84,6 +95,10 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
     setPanelCount(value);
     const updated = { ...workspace, panelCount: value };
     updateWorkspace(updated);
+  };
+
+  const handleMaxValueChange = (value: number) => {
+    setMaxValue(value);
   };
 
   const chartData = Array.from({ length: 24 }, (_, hour) => {
@@ -105,15 +120,30 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Panel Count</CardTitle>
+          <CardTitle className="text-lg">Panel Configuration</CardTitle>
         </CardHeader>
         <CardContent>
-          <Input
-            type="number"
-            value={panelCount}
-            onChange={(e) => handlePanelCountChange(Number(e.target.value))}
-            className="w-32"
-          />
+          <div className="flex gap-4">
+            <div>
+              <label className="text-sm">Number of Panels</label>
+              <Input
+                type="number"
+                value={panelCount}
+                onChange={(e) => handlePanelCountChange(Number(e.target.value))}
+                className="w-32"
+              />
+            </div>
+            <div>
+              <label className="text-sm">Max Value (kWh)</label>
+              <Input
+                type="number"
+                step="5"
+                value={maxValue}
+                onChange={(e) => handleMaxValueChange(Number(e.target.value))}
+                className="w-32"
+              />
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -145,21 +175,12 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
                 />
               </div>
               <div>
-                <label className="text-sm">Max Value (kWh)</label>
+                <label className="text-sm">Gradient (% of max per interval)</label>
                 <Input
                   type="number"
-                  step="0.1"
-                  value={summer.maxValue}
-                  onChange={(e) => handleSummerChange("maxValue", Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className="text-sm">Gradient (kWh per interval)</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={summer.gradient}
-                  onChange={(e) => handleSummerChange("gradient", Number(e.target.value))}
+                  step="5"
+                  value={summer.gradientPercent}
+                  onChange={(e) => handleSummerChange("gradientPercent", Number(e.target.value))}
                 />
               </div>
             </div>
@@ -193,21 +214,12 @@ export function PanelsTab({ workspace }: PanelsTabProps) {
                 />
               </div>
               <div>
-                <label className="text-sm">Max Value (kWh)</label>
+                <label className="text-sm">Gradient (% of max per interval)</label>
                 <Input
                   type="number"
                   step="0.1"
-                  value={winter.maxValue}
-                  onChange={(e) => handleWinterChange("maxValue", Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className="text-sm">Gradient (kWh per interval)</label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={winter.gradient}
-                  onChange={(e) => handleWinterChange("gradient", Number(e.target.value))}
+                  value={winter.gradientPercent}
+                  onChange={(e) => handleWinterChange("gradientPercent", Number(e.target.value))}
                 />
               </div>
             </div>
