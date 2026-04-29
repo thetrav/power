@@ -6,6 +6,7 @@ import { RetailerTab } from "./workspace/RetailerTab";
 import { BatteryTab } from "./workspace/BatteryTab";
 import { RawTab } from "./workspace/RawTab";
 import { ImpactTab } from "./workspace/ImpactTab";
+import { WorkspaceTab } from "./workspace/WorkspaceTab";
 import type { Workspace } from "@/lib/csvParser";
 import { loadWorkspace } from "@/lib/csvParser";
 
@@ -20,6 +21,7 @@ const TABS: Tab[] = [
   { id: "battery", label: "Battery" },
   { id: "impact", label: "Impact" },
   { id: "raw", label: "Raw Data" },
+  { id: "workspace", label: "Workspace" },
 ];
 
 function WorkspacePage({ workspace: initialWorkspace }: WorkspacePageProps) {
@@ -45,6 +47,8 @@ function WorkspacePage({ workspace: initialWorkspace }: WorkspacePageProps) {
         return <RawTab workspace={workspace} />;
       case "impact":
         return <ImpactTab workspace={workspace} />;
+      case "workspace":
+        return <WorkspaceTab workspace={workspace} />;
       default:
         return null;
     }

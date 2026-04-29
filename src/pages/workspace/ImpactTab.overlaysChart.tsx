@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ChartContainer,
   ChartTooltip,
+  ChartLegend,
 } from "@/components/ui/chart";
 import {
   LineChart,
@@ -22,14 +23,16 @@ interface ImpactDataPoint {
 
 interface OverlaysChartProps {
   data: ImpactDataPoint[];
+  year1Label?: string;
+  year2Label?: string;
 }
 
-export function OverlaysChart({ data }: OverlaysChartProps) {
+export function OverlaysChart({ data, year1Label = "Usage Year 1", year2Label = "Usage Year 2" }: OverlaysChartProps) {
   const [expanded, setExpanded] = useState(false);
 
   const config = {
-    usage1: { label: "Usage Year 1", color: "#2563eb" },
-    usage2: { label: "Usage Year 2", color: "#16a34a" },
+    usage1: { label: year1Label, color: "#2563eb" },
+    usage2: { label: year2Label, color: "#16a34a" },
     generation: { label: "Generation", color: "#f59e0b" },
   };
 
@@ -51,13 +54,14 @@ export function OverlaysChart({ data }: OverlaysChartProps) {
             <XAxis
               dataKey="month"
               tick={{ fontSize: 10 }}
-              interval={Math.floor(data.length / 24 / 2)}
+              interval={Math.max(Math.floor(data.length / 12), 1)}
             />
             <YAxis tick={{ fontSize: 10 }} />
             <ChartTooltip />
-            <Line type="monotone" dataKey="usage1" stroke="#2563eb" strokeWidth={1} dot={false} />
-            <Line type="monotone" dataKey="usage2" stroke="#16a34a" strokeWidth={1} dot={false} />
-            <Line type="monotone" dataKey="generation" stroke="#f59e0b" strokeWidth={1} dot={false} />
+            <ChartLegend />
+            <Line type="monotone" dataKey="usage1" name={year1Label} stroke="#2563eb" strokeWidth={1} dot={false} />
+            <Line type="monotone" dataKey="usage2" name={year2Label} stroke="#16a34a" strokeWidth={1} dot={false} />
+            <Line type="monotone" dataKey="generation" name="Generation" stroke="#f59e0b" strokeWidth={1} dot={false} />
           </LineChart>
         </ChartContainer>
       )}

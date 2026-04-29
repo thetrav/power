@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import type { Workspace } from "@/lib/csvParser";
+import { calculateYearlyTotals } from "@/lib/csvParser";
 import { prepareYearUseData, getYearUseConfig } from "./charts/yearUseData";
 import { prepareWeekUseData, getWeekUseConfig } from "./charts/weekUseData";
 
@@ -41,10 +42,27 @@ export function UsageChart({ workspace }: UsageChartProps) {
   const currentData = viewType === "year" ? yearData : weekData;
   const currentConfig = viewType === "year" ? yearConfig : weekConfig;
 
+  const yearlyTotals = useMemo(() => calculateYearlyTotals(workspace), [workspace]);
+
   if (currentData.length === 0) return null;
 
   return (
     <div className="space-y-4">
+      {viewType === "year" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+          {yearlyTotals.map((yearData, idx) => (
+            <div key={idx} className="bg-muted rounded-lg p-3 text-center">
+              <div className="text-sm text-muted-foreground">
+                {yearData.startDate.toLocaleDateString()} - {yearData.endDate.toLocaleDateString()}
+              </div>
+              <div className="text-lg font-semibold">
+                {Math.round(yearData.total).toLocaleString()} kWh
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <ChartContainer config={currentConfig} className="h-[400px] w-full min-w-0">
         <LineChart data={currentData} margin={{ top: 10, right: 30, left: 20, bottom: 60 }}>
           <CartesianGrid strokeDasharray="3 3" />

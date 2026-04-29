@@ -28,70 +28,64 @@ export interface DeficitStats {
   solarSavings2: number;
 }
 
-function getDaysInMonth(year: number, month: number): number {
-  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (
-    month === 1 &&
-    ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)
-  ) {
-    daysInMonth[1] = 29;
-  }
-  return daysInMonth[month];
-}
-
-function getMonthStartDay(monthIndex: number): number {
-  return monthIndex === 0
-    ? 0
-    : [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-        .slice(0, monthIndex)
-        .reduce((a, b) => a + b, 0);
+function getYearsToUse(workspace: Workspace) {
+  const { data } = workspace.data;
+  return workspace.years && workspace.years.length > 0
+    ? workspace.years
+    : (() => {
+        const computed: { startDate: Date; offset: number }[] = [];
+        for (let offset = 0; offset < data.length; offset += 365) {
+          const yearStartDate = new Date(workspace.data.startDate);
+          yearStartDate.setDate(yearStartDate.getDate() + offset);
+          computed.push({ startDate: yearStartDate, offset });
+        }
+        return computed;
+      })();
 }
 
 export function prepareImpactData(
   workspace: Workspace,
   monthIndex: number,
 ): ImpactDataPoint[] {
-  const { startDate, data } = workspace.data;
+  const { data } = workspace.data;
   const generationData = workspace.generationData;
   if (!generationData) return [];
 
-  const startYear = startDate.getFullYear();
-  const daysInMonth = getDaysInMonth(startYear, monthIndex);
+  const years = getYearsToUse(workspace);
+  if (years.length < 2) return [];
+
+  const year1 = years[0];
+  const year2 = years[1];
+
+  // Calculate which day within the 365-day period based on monthIndex
+  const daysInMonth = getDaysInMonth(year1.startDate, monthIndex);
   const monthStartDay = getMonthStartDay(monthIndex);
 
-  const MONTHS = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
   const result: ImpactDataPoint[] = [];
 
   for (let day = 0; day < daysInMonth; day++) {
-    const dayOffset = monthStartDay + day;
-    if (dayOffset >= data.length || dayOffset >= generationData.length) break;
+    const dayOffset1 = year1.offset + monthStartDay + day;
+    const dayOffset2 = year2.offset + monthStartDay + day;
 
-    const usageRow = data[dayOffset];
-    const generationRow = generationData[dayOffset];
+    if (dayOffset1 >= data.length || dayOffset1 >= generationData.length) break;
+    if (dayOffset2 + 1 >= data.length) break;
+
+    const usageRow = data[dayOffset1];
+    const generationRow = generationData[dayOffset1];
 
     if (day + 1 < daysInMonth) {
-      const nextUsageRow = data[dayOffset + 1];
+      const nextUsageRow = data[dayOffset2 + 1];
+
       for (let interval = 0; interval < 48; interval++) {
         const hour = Math.floor(interval / 2);
         const minute = (interval % 2) * 30;
         const timeLabel = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+        const currentDate = new Date(year1.startDate);
+        currentDate.setDate(currentDate.getDate() + monthStartDay + day);
 
         result.push({
           day: day * 48 + interval,
-          month: `${MONTHS[monthIndex]} ${day + 1} ${timeLabel}`,
+          month: `${currentDate.toLocaleDateString()} ${timeLabel}`,
           usage1: Math.round(usageRow[interval] * 100) / 100,
           usage2: Math.round(nextUsageRow[interval] * 100) / 100,
           generation: Math.round(generationRow[interval] * 100) / 100,
@@ -108,12 +102,17 @@ export function prepareSurplusDeficitData(
   monthIndex: number,
   weekIndex: number,
 ): SurplusDeficitPoint[] {
-  const { startDate, data } = workspace.data;
+  const { data } = workspace.data;
   const generationData = workspace.generationData;
   if (!generationData) return [];
 
-  const startYear = startDate.getFullYear();
-  const daysInMonth = getDaysInMonth(startYear, monthIndex);
+  const years = getYearsToUse(workspace);
+  if (years.length < 2) return [];
+
+  const year1 = years[0];
+  const year2 = years[1];
+
+  const daysInMonth = getDaysInMonth(year1.startDate, monthIndex);
   const monthStartDay = getMonthStartDay(monthIndex);
   const weekStartDay = weekIndex * 7;
   const weekEndDay = Math.min(weekStartDay + 7, daysInMonth);
@@ -121,14 +120,18 @@ export function prepareSurplusDeficitData(
   const result: SurplusDeficitPoint[] = [];
 
   for (let day = weekStartDay; day < weekEndDay; day++) {
-    const dayOffset = monthStartDay + day;
-    if (dayOffset >= data.length || dayOffset >= generationData.length) break;
+    const dayOffset1 = year1.offset + monthStartDay + day;
+    const dayOffset2 = year2.offset + monthStartDay + day;
 
-    const usageRow = data[dayOffset];
-    const generationRow = generationData[dayOffset];
+    if (dayOffset1 >= data.length || dayOffset1 >= generationData.length) break;
+    if (dayOffset2 + 1 >= data.length) break;
+
+    const usageRow = data[dayOffset1];
+    const generationRow = generationData[dayOffset1];
 
     if (day + 1 < daysInMonth) {
-      const nextUsageRow = data[dayOffset + 1];
+      const nextUsageRow = data[dayOffset2 + 1];
+
       for (let interval = 0; interval < 48; interval++) {
         const hour = Math.floor(interval / 2);
         const minute = (interval % 2) * 30;
@@ -156,11 +159,13 @@ export function calculateDeficitStats(
   workspace: Workspace,
   monthIndex: number,
 ): DeficitStats {
-  const { startDate, data } = workspace.data;
+  const { data } = workspace.data;
   const generationData = workspace.generationData;
   const costKwh = workspace.costKwh ?? 0;
 
-  if (!generationData) {
+  const years = getYearsToUse(workspace);
+
+  if (!generationData || years.length < 2) {
     return {
       year1Label: "",
       year2Label: "",
@@ -175,12 +180,14 @@ export function calculateDeficitStats(
     };
   }
 
-  const startYear = startDate.getFullYear();
-  const daysInMonth = getDaysInMonth(startYear, monthIndex);
+  const year1 = years[0];
+  const year2 = years[1];
+
+  const daysInMonth = getDaysInMonth(year1.startDate, monthIndex);
   const monthStartDay = getMonthStartDay(monthIndex);
 
-  const year1 = startYear;
-  const year2 = startYear + 1;
+  const year1Label = `${year1.startDate.toLocaleDateString()} - ${year2.startDate.toLocaleDateString()}`;
+  const year2Label = `${year2.startDate.toLocaleDateString()} - ${years[2]?.startDate?.toLocaleDateString() || workspace.data.endDate.toLocaleDateString()}`;
 
   let deficit1 = 0;
   let deficit2 = 0;
@@ -188,13 +195,16 @@ export function calculateDeficitStats(
   let usageSum2 = 0;
 
   for (let day = 0; day < daysInMonth; day++) {
-    const dayOffset = monthStartDay + day;
-    if (dayOffset >= data.length || dayOffset >= generationData.length) break;
+    const dayOffset1 = year1.offset + monthStartDay + day;
+    const dayOffset2 = year2.offset + monthStartDay + day;
+
+    if (dayOffset1 >= data.length || dayOffset1 >= generationData.length) break;
+    if (dayOffset2 + 1 >= data.length) break;
 
     if (day + 1 < daysInMonth) {
-      const usageRow = data[dayOffset];
-      const nextUsageRow = data[dayOffset + 1];
-      const generationRow = generationData[dayOffset];
+      const usageRow = data[dayOffset1];
+      const nextUsageRow = data[dayOffset2 + 1];
+      const generationRow = generationData[dayOffset1];
 
       for (let interval = 0; interval < 48; interval++) {
         const diff1 = generationRow[interval] - usageRow[interval];
@@ -217,8 +227,8 @@ export function calculateDeficitStats(
   const solarSavings2 = costWithoutSolar2 - costWithSolar2;
 
   return {
-    year1Label: `${year1}`,
-    year2Label: `${year2}`,
+    year1Label,
+    year2Label,
     deficit1: Math.round(deficit1 * 100) / 100,
     deficit2: Math.round(deficit2 * 100) / 100,
     costWithSolar1,
@@ -228,4 +238,24 @@ export function calculateDeficitStats(
     solarSavings1,
     solarSavings2,
   };
+}
+
+function getDaysInMonth(refDate: Date, monthIndex: number): number {
+  const year = refDate.getFullYear();
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (
+    monthIndex === 1 &&
+    ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)
+  ) {
+    daysInMonth[1] = 29;
+  }
+  return daysInMonth[monthIndex];
+}
+
+function getMonthStartDay(monthIndex: number): number {
+  return monthIndex === 0
+    ? 0
+    : [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        .slice(0, monthIndex)
+        .reduce((a, b) => a + b, 0);
 }

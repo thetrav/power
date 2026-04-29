@@ -39,7 +39,11 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
     <div className="space-y-4">
       <ImpactStats stats={stats} />
 
-      <SurplusDeficitChart data={surplusData} />
+      <SurplusDeficitChart
+        data={surplusData}
+        year1Label={stats.year1Label}
+        year2Label={stats.year2Label}
+      />
 
       <ImpactControls
         selectedMonth={selectedMonth}
@@ -48,7 +52,11 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
         onWeekChange={setSelectedWeek}
       />
 
-      <OverlaysChart data={impactData} />
+      <OverlaysChart
+        data={impactData}
+        year1Label={stats.year1Label}
+        year2Label={stats.year2Label}
+      />
     </div>
   );
 }

@@ -39,12 +39,24 @@ export function interpolate(
   date: Date,
   summerCurve: number[],
   winterCurve: number[],
+  startDate?: Date,
 ): number[] {
   if (summerCurve.length !== winterCurve.length) {
     throw new Error("Curves must be the same length");
   }
 
-  const dayOfYear = getDayOfYear(date);
+  // Calculate day of year
+  // If startDate is provided, calculate days from startDate (for data that doesn't start Jan 1)
+  // Otherwise use calendar day of year
+  let dayOfYear: number;
+
+  if (startDate) {
+    dayOfYear = Math.floor(
+      (date.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
+  } else {
+    dayOfYear = getDayOfYear(date);
+  }
 
   // Southern hemisphere: peak summer at Dec 21 (~day 355)
   const summerSolstice = 355;

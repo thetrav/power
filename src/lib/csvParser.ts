@@ -7,6 +7,7 @@ export interface ParsedData {
 export interface Workspace {
   fileName: string;
   data: ParsedData;
+  years: { startDate: Date; offset: number }[];
   panelCount?: number;
   costKwh?: number;
   panelProfile?: number[];
@@ -152,6 +153,14 @@ export function parseCSV(content: string, fileName: string): Workspace {
     }
   }
 
+  // Compute years array: 365-day blocks starting from offset 0
+  const years: { startDate: Date; offset: number }[] = [];
+  for (let offset = 0; offset < finalData.length; offset += 365) {
+    const yearStartDate = new Date(firstDate!);
+    yearStartDate.setDate(yearStartDate.getDate() + offset);
+    years.push({ startDate: yearStartDate, offset });
+  }
+
   return {
     fileName,
     data: {
@@ -159,6 +168,7 @@ export function parseCSV(content: string, fileName: string): Workspace {
       endDate: lastDate!,
       data: finalData,
     },
+    years,
   };
 }
 
@@ -204,6 +214,10 @@ export function loadWorkspace(fileName: string): Workspace | null {
         startDate: new Date(parsed.data.startDate),
         endDate: new Date(parsed.data.endDate),
       },
+      years: parsed.years?.map((y: { startDate: string; offset: number }) => ({
+        startDate: new Date(y.startDate),
+        offset: y.offset,
+      })) || [],
     };
   } catch {
     return null;
@@ -214,4 +228,43 @@ export function deleteWorkspace(fileName: string): void {
   const workspaces = loadWorkspaces().filter((w) => w !== fileName);
   localStorage.setItem("workspaces", JSON.stringify(workspaces));
   localStorage.removeItem(fileName);
+}
+
+export function calculateYearlyTotals(workspace: Workspace): Array<{ startDate: Date; endDate: Date; total: number }> {
+  const { data, endDate: workspaceEndDate } = workspace.data;
+  const result: Array<{ startDate: Date; endDate: Date; total: number }> = [];
+
+  // Use workspace.years if available, otherwise compute from data
+  const yearsToUse = workspace.years && workspace.years.length > 0
+    ? workspace.years
+    : (() => {
+        const computed: { startDate: Date; offset: number }[] = [];
+        for (let offset = 0; offset < data.length; offset += 365) {
+          const yearStartDate = new Date(workspace.data.startDate);
+          yearStartDate.setDate(yearStartDate.getDate() + offset);
+          computed.push({ startDate: yearStartDate, offset });
+        }
+        return computed;
+      })();
+
+  for (let i = 0; i < yearsToUse.length; i++) {
+    const year = yearsToUse[i];
+    const nextYear = yearsToUse[i + 1];
+    const endDate = nextYear ? nextYear.startDate : workspaceEndDate;
+
+    const offset = year.offset;
+    let total = 0;
+
+    for (let j = 0; j < 365 && offset + j < data.length; j++) {
+      total += data[offset + j].reduce((sum, v) => sum + v, 0);
+    }
+
+    result.push({
+      startDate: year.startDate,
+      endDate,
+      total,
+    });
+  }
+
+  return result;
 }

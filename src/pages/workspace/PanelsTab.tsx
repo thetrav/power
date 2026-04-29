@@ -112,7 +112,7 @@ export function PanelsTab({ workspace, onUpdate }: PanelsTabProps) {
     const generation: number[][] = [];
     for (let d = 0; d <= days; d++) {
       const date = new Date(start.getTime() + d * 24 * 60 * 60 * 1000);
-      generation.push(interpolate(date, workspace.panelProfile!, workspace.winterProfile!));
+      generation.push(interpolate(date, workspace.panelProfile!, workspace.winterProfile!, start));
     }
     const updated = { ...workspace, generationData: generation };
     updateWorkspace(updated);

@@ -6,43 +6,55 @@ export interface YearUseDataPoint {
   [key: string]: number | string;
 }
 
+function getYearsToUse(workspace: Workspace): { startDate: Date; offset: number; endDate: Date }[] {
+  const { data } = workspace.data;
+  const years = workspace.years && workspace.years.length > 0
+    ? workspace.years
+    : (() => {
+        const computed: { startDate: Date; offset: number }[] = [];
+        for (let offset = 0; offset < data.length; offset += 365) {
+          const yearStartDate = new Date(workspace.data.startDate);
+          yearStartDate.setDate(yearStartDate.getDate() + offset);
+          computed.push({ startDate: yearStartDate, offset });
+        }
+        return computed;
+      })();
+
+  return years.map((y, i) => {
+    const endDate = years[i + 1]
+      ? years[i + 1].startDate
+      : workspace.data.endDate;
+    return { ...y, endDate };
+  });
+}
+
 export function prepareYearUseData(workspace: Workspace): YearUseDataPoint[] {
-  const { startDate, data } = workspace.data;
-  const startYear = startDate.getFullYear();
-  const years = new Set<number>();
+  const { data } = workspace.data;
+  const years = getYearsToUse(workspace);
 
-  for (let i = 0; i < data.length; i++) {
-    const d = new Date(startYear, 0, 1);
-    d.setDate(d.getDate() + i);
-    years.add(d.getFullYear());
-  }
-
-  const yearArray = Array.from(years).sort();
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (years.length === 0 || data.length === 0) return [];
 
   const result: YearUseDataPoint[] = [];
 
-  for (let i = 0; i < data.length; i++) {
-    const currentDate = new Date(startYear, 0, 1);
-    currentDate.setDate(currentDate.getDate() + i);
-    const month = currentDate.getMonth();
-    const dayOfMonth = currentDate.getDate();
+  for (let dayOfPeriod = 0; dayOfPeriod < 365; dayOfPeriod++) {
+    const baseDate = new Date(years[0].startDate);
+    baseDate.setDate(baseDate.getDate() + dayOfPeriod);
 
     const point: YearUseDataPoint = {
-      day: i,
-      month: `${months[month]} ${dayOfMonth}`,
+      day: dayOfPeriod,
+      month: `${baseDate.toLocaleDateString()}`,
     };
 
-    for (const year of yearArray) {
-      const yearOffset = (year - currentDate.getFullYear()) * 365;
-      const dayOffset = i + yearOffset;
+    for (const year of years) {
+      const dayOffset = year.offset + dayOfPeriod;
+      const key = `${year.startDate.toLocaleDateString()} - ${year.endDate.toLocaleDateString()}`;
 
-      if (dayOffset >= 0 && dayOffset < data.length) {
+      if (dayOffset < data.length) {
         const row = data[dayOffset];
         const dayTotal = row.reduce((sum, v) => sum + v, 0);
-        point[`${year}`] = Math.round(dayTotal * 100) / 100;
+        point[key] = Math.round(dayTotal * 100) / 100;
       } else {
-        point[`${year}`] = 0;
+        point[key] = 0;
       }
     }
 
@@ -53,23 +65,15 @@ export function prepareYearUseData(workspace: Workspace): YearUseDataPoint[] {
 }
 
 export function getYearUseConfig(workspace: Workspace): Record<string, { label: string; color: string }> {
-  const { startDate, data } = workspace.data;
-  const startYear = startDate.getFullYear();
-  const years = new Set<number>();
-
-  for (let i = 0; i < data.length; i++) {
-    const d = new Date(startYear, 0, 1);
-    d.setDate(d.getDate() + i);
-    years.add(d.getFullYear());
-  }
-
+  const years = getYearsToUse(workspace);
   const config: Record<string, { label: string; color: string }> = {};
   const colors = ["#2563eb", "#16a34a", "#dc2626", "#9333ea", "#ea580c"];
 
   let idx = 0;
-  for (const year of Array.from(years).sort()) {
-    config[`${year}`] = {
-      label: `${year}`,
+  for (const year of years) {
+    const key = `${year.startDate.toLocaleDateString()} - ${year.endDate.toLocaleDateString()}`;
+    config[key] = {
+      label: `${year.startDate.toLocaleDateString()} - ${year.endDate.toLocaleDateString()}`,
       color: colors[idx % colors.length],
     };
     idx++;
