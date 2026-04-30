@@ -14,6 +14,23 @@ const Home = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [workspaceList, setWorkspaceList] = useState<string[]>(() => loadWorkspaces());
 
+  const handleLoadDemo = async () => {
+    const fileName = "detailed_power_usage_20240424_20260424.csv";
+    const response = await fetch(`${import.meta.env.BASE_URL}${fileName}`);
+    const content = await response.text();
+    const workspace = parseCSV(content, fileName);
+    localStorage.setItem(fileName, JSON.stringify(workspace));
+
+    const existing = loadWorkspaces();
+    if (!existing.includes(fileName)) {
+      const updated = [...existing, fileName];
+      localStorage.setItem("workspaces", JSON.stringify(updated));
+      setWorkspaceList(updated);
+    }
+
+    navigate(`/workspace/${encodeURIComponent(fileName)}`);
+  };
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -61,6 +78,9 @@ const Home = () => {
           />
           <Button onClick={() => fileInputRef.current?.click()} className="w-full">
             Upload CSV
+          </Button>
+          <Button onClick={handleLoadDemo} variant="outline" className="w-full">
+            Use Demo Data
           </Button>
 
           {workspaceList.length > 0 && (

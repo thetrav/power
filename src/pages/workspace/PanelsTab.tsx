@@ -43,7 +43,7 @@ export function PanelsTab({ workspace, onUpdate }: PanelsTabProps) {
     lastLight: 35,
     gradientPercent: 10,
   });
-  const [panelCount, setPanelCount] = useState(workspace.panelCount ?? 0);
+  const [panelCount, setPanelCount] = useState(workspace.panelCount ?? 23);
   const [profile, setProfile] = useState<{ summer: number[]; winter: number[] } | null>(null);
 
   const maxValue = (wPerPanel / 1000) * 0.5 * (efficiency / 100);
