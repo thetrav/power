@@ -32,44 +32,50 @@ export function ImpactStats({ stats }: ImpactStatsProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Deficit Stats</CardTitle>
+        <CardTitle className="text-sm">Deficit Stats</CardTitle>
       </CardHeader>
       <CardContent>
         <table className="w-full text-center">
           <thead>
             <tr>
               <th className="text-sm text-muted-foreground font-normal text-left"></th>
+              <th className="text-sm text-muted-foreground font-normal py-2">Usage (kWh)</th>
               <th className="text-sm text-muted-foreground font-normal py-2">Deficit</th>
-              <th className="text-sm text-muted-foreground font-normal py-2">Cost with Solar</th>
               <th className="text-sm text-muted-foreground font-normal py-2">Cost without Solar</th>
+              <th className="text-sm text-muted-foreground font-normal py-2">Cost with Solar</th>
               <th className="text-sm text-muted-foreground font-normal py-2">Solar Savings</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td className="text-lg font-bold py-2 text-left">{stats.year1Label}</td>
-              <td className="text-2xl font-bold py-2">{formatKwh(stats.deficit1)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.costWithSolar1)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.costWithoutSolar1)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.solarSavings1)}</td>
+              <td className="text-sm py-2 text-left">{stats.year1Label}</td>
+              <td className="text-sm py-2">{formatKwh(stats.usage1)}</td>
+              <td className="text-sm py-2">{formatKwh(stats.deficit1)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.costWithoutSolar1)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.costWithSolar1)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.solarSavings1)}</td>
             </tr>
             <tr>
-              <td className="text-lg font-bold py-2 text-left">{stats.year2Label}</td>
-              <td className="text-2xl font-bold py-2">{formatKwh(stats.deficit2)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.costWithSolar2)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.costWithoutSolar2)}</td>
-              <td className="text-lg font-bold py-2">{formatCurrency(stats.solarSavings2)}</td>
+              <td className="text-sm py-2 text-left">{stats.year2Label}</td>
+              <td className="text-sm py-2">{formatKwh(stats.usage2)}</td>
+              <td className="text-sm py-2">{formatKwh(stats.deficit2)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.costWithoutSolar2)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.costWithSolar2)}</td>
+              <td className="text-sm py-2">{formatCurrency(stats.solarSavings2)}</td>
             </tr>
             <tr className="border-t">
-              <td className="text-sm text-muted-foreground font-normal py-2 text-left">Average</td>
-              <td className="text-2xl font-bold py-2">
+              <td className="text-lg text-muted-foreground font-normal py-2 text-left">Average</td>
+              <td className="text-lg font-bold py-2">
+                {formatKwh((stats.usage1 + stats.usage2) / 2)}
+              </td>
+              <td className="text-lg font-bold py-2">
                 {formatKwh((stats.deficit1 + stats.deficit2) / 2)}
               </td>
               <td className="text-lg font-bold py-2">
-                {formatCurrency((stats.costWithSolar1 + stats.costWithSolar2) / 2)}
+                {formatCurrency((stats.costWithoutSolar1 + stats.costWithoutSolar2) / 2)}
               </td>
               <td className="text-lg font-bold py-2">
-                {formatCurrency((stats.costWithoutSolar1 + stats.costWithoutSolar2) / 2)}
+                {formatCurrency((stats.costWithSolar1 + stats.costWithSolar2) / 2)}
               </td>
               <td className="text-lg font-bold py-2">{formatCurrency(avgSolarSavings)}</td>
             </tr>
@@ -88,7 +94,7 @@ export function ImpactStats({ stats }: ImpactStatsProps) {
           </div>
           <div className="flex items-center gap-2">
             <label className="text-sm">Years Until Paid Back</label>
-            <span className="text-lg font-bold">{formatYears(yearsUntilPaidBack)}</span>
+            <span className="text-sm font-bold">{formatYears(yearsUntilPaidBack)}</span>
           </div>
         </div>
       </CardContent>

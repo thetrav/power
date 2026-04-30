@@ -18,12 +18,14 @@ interface SurplusDeficitPoint {
 export interface DeficitStats {
   year1Label: string;
   year2Label: string;
+  usage1: number;
+  usage2: number;
+  costWithoutSolar1: number;
+  costWithoutSolar2: number;
   deficit1: number;
   deficit2: number;
   costWithSolar1: number;
   costWithSolar2: number;
-  costWithoutSolar1: number;
-  costWithoutSolar2: number;
   solarSavings1: number;
   solarSavings2: number;
 }
@@ -48,7 +50,9 @@ function getYearsToUse(workspace: Workspace) {
       })();
 }
 
-export function calculateYearImpact(workspace: Workspace): YearImpactData | null {
+export function calculateYearImpact(
+  workspace: Workspace,
+): YearImpactData | null {
   const { data } = workspace.data;
   const generationData = workspace.generationData;
   const costKwh = workspace.costKwh ?? 0;
@@ -78,54 +82,53 @@ export function calculateYearImpact(workspace: Workspace): YearImpactData | null
     const dayOffset2 = year2.offset + day;
 
     if (dayOffset1 >= generationData.length) break;
-    if (dayOffset2 + 1 >= data.length) break;
+    if (dayOffset2 >= data.length) break;
 
-    const usageRow = data[dayOffset1];
+    const usageRow1 = data[dayOffset1];
+    const usageRow2 = data[dayOffset2];
     const generationRow = generationData[dayOffset1];
 
-    if (dayOffset2 + 1 < data.length) {
-      const nextUsageRow = data[dayOffset2 + 1];
+    for (let interval = 0; interval < 48; interval++) {
+      const hour = Math.floor(interval / 2);
+      const minute = (interval % 2) * 30;
+      const timeLabel = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
 
-      for (let interval = 0; interval < 48; interval++) {
-        const hour = Math.floor(interval / 2);
-        const minute = (interval % 2) * 30;
-        const timeLabel = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+      const diff1 = generationRow[interval] - usageRow1[interval];
+      const diff2 = generationRow[interval] - usageRow2[interval];
 
-        const diff1 = generationRow[interval] - usageRow[interval];
-        const diff2 = generationRow[interval] - nextUsageRow[interval];
+      usageSum1 += usageRow1[interval];
+      usageSum2 += usageRow2[interval];
 
-        usageSum1 += usageRow[interval];
-        usageSum2 += nextUsageRow[interval];
+      if (diff1 < 0) deficit1 += diff1 * -1;
+      if (diff2 < 0) deficit2 += diff2 * -1;
 
-        if (diff1 < 0) deficit1 += diff1;
-        if (diff2 < 0) deficit2 += diff2;
-
-        surplusDeficit.push({
-          day: day * 48 + interval,
-          time: timeLabel,
-          surplusDeficit1: Math.round(diff1 * 100) / 100,
-          surplusDeficit2: Math.round(diff2 * 100) / 100,
-        });
-      }
+      surplusDeficit.push({
+        day: day * 48 + interval,
+        time: timeLabel,
+        surplusDeficit1: Math.round(diff1 * 100) / 100,
+        surplusDeficit2: Math.round(diff2 * 100) / 100,
+      });
     }
   }
 
-  const costWithSolar1 = Math.round(deficit1 * costKwh * 100) / 100;
-  const costWithSolar2 = Math.round(deficit2 * costKwh * 100) / 100;
-  const costWithoutSolar1 = Math.round(usageSum1 * costKwh * 100) / 100;
-  const costWithoutSolar2 = Math.round(usageSum2 * costKwh * 100) / 100;
+  const costWithSolar1 = Math.round((deficit1 * costKwh) / 100);
+  const costWithSolar2 = Math.round((deficit2 * costKwh) / 100);
+  const costWithoutSolar1 = Math.round((usageSum1 * costKwh) / 100);
+  const costWithoutSolar2 = Math.round((usageSum2 * costKwh) / 100);
   const solarSavings1 = costWithoutSolar1 - costWithSolar1;
   const solarSavings2 = costWithoutSolar2 - costWithSolar2;
 
   const stats: DeficitStats = {
     year1Label,
     year2Label,
+    usage1: Math.round(usageSum1 * 100) / 100,
+    usage2: Math.round(usageSum2 * 100) / 100,
+    costWithoutSolar1,
+    costWithoutSolar2,
     deficit1: Math.round(deficit1 * 100) / 100,
     deficit2: Math.round(deficit2 * 100) / 100,
     costWithSolar1,
     costWithSolar2,
-    costWithoutSolar1,
-    costWithoutSolar2,
     solarSavings1,
     solarSavings2,
   };
@@ -304,10 +307,10 @@ export function calculateDeficitStats(
     }
   }
 
-  const costWithSolar1 = Math.round(deficit1 * costKwh * 100) / 100;
-  const costWithSolar2 = Math.round(deficit2 * costKwh * 100) / 100;
-  const costWithoutSolar1 = Math.round(usageSum1 * costKwh * 100) / 100;
-  const costWithoutSolar2 = Math.round(usageSum2 * costKwh * 100) / 100;
+  const costWithSolar1 = Math.round((deficit1 * costKwh) / 100);
+  const costWithSolar2 = Math.round((deficit2 * costKwh) / 100);
+  const costWithoutSolar1 = Math.round((usageSum1 * costKwh) / 100);
+  const costWithoutSolar2 = Math.round((usageSum2 * costKwh) / 100);
   const solarSavings1 = costWithoutSolar1 - costWithSolar1;
   const solarSavings2 = costWithoutSolar2 - costWithSolar2;
 
