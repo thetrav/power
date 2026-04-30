@@ -13,6 +13,21 @@ export interface Workspace {
   panelProfile?: number[];
   winterProfile?: number[];
   generationData?: number[][];
+  yearImpact?: {
+    surplusDeficit: { day: number; time: string; surplusDeficit1: number; surplusDeficit2: number }[];
+    stats: {
+      year1Label: string;
+      year2Label: string;
+      deficit1: number;
+      deficit2: number;
+      costWithSolar1: number;
+      costWithSolar2: number;
+      costWithoutSolar1: number;
+      costWithoutSolar2: number;
+      solarSavings1: number;
+      solarSavings2: number;
+    };
+  };
 }
 
 export interface WorkspaceList {
@@ -218,6 +233,26 @@ export function loadWorkspace(fileName: string): Workspace | null {
         startDate: new Date(y.startDate),
         offset: y.offset,
       })) || [],
+      yearImpact: parsed.yearImpact ? {
+        surplusDeficit: parsed.yearImpact.surplusDeficit?.map((p: Record<string, unknown>) => ({
+          day: Number(p.day),
+          time: String(p.time),
+          surplusDeficit1: Number(p.surplusDeficit1),
+          surplusDeficit2: Number(p.surplusDeficit2),
+        })) || [],
+        stats: {
+          year1Label: String(parsed.yearImpact.stats?.year1Label || ""),
+          year2Label: String(parsed.yearImpact.stats?.year2Label || ""),
+          deficit1: Number(parsed.yearImpact.stats?.deficit1 || 0),
+          deficit2: Number(parsed.yearImpact.stats?.deficit2 || 0),
+          costWithSolar1: Number(parsed.yearImpact.stats?.costWithSolar1 || 0),
+          costWithSolar2: Number(parsed.yearImpact.stats?.costWithSolar2 || 0),
+          costWithoutSolar1: Number(parsed.yearImpact.stats?.costWithoutSolar1 || 0),
+          costWithoutSolar2: Number(parsed.yearImpact.stats?.costWithoutSolar2 || 0),
+          solarSavings1: Number(parsed.yearImpact.stats?.solarSavings1 || 0),
+          solarSavings2: Number(parsed.yearImpact.stats?.solarSavings2 || 0),
+        },
+      } : undefined,
     };
   } catch {
     return null;

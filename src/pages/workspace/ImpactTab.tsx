@@ -4,7 +4,7 @@ import { OverlaysChart } from "./ImpactTab.overlaysChart";
 import { SurplusDeficitChart } from "./ImpactTab.surplusChart";
 import { ImpactStats } from "./ImpactTab.stats";
 import { ImpactControls } from "./ImpactTab.controls";
-import { prepareImpactData, prepareSurplusDeficitData, calculateDeficitStats } from "./ImpactTab.calculations";
+import { calculateYearImpact, prepareImpactData, prepareSurplusDeficitData } from "./ImpactTab.calculations";
 
 interface ImpactTabProps {
   workspace: Workspace;
@@ -14,9 +14,9 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
   const [selectedMonth, setSelectedMonth] = useState(0);
   const [selectedWeek, setSelectedWeek] = useState(0);
 
-  const impactData = useMemo(
-    () => prepareImpactData(workspace, selectedMonth),
-    [workspace, selectedMonth]
+  const yearImpact = useMemo(
+    () => calculateYearImpact(workspace),
+    [workspace]
   );
 
   const surplusData = useMemo(
@@ -24,12 +24,15 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
     [workspace, selectedMonth, selectedWeek]
   );
 
-  const stats = useMemo(
-    () => calculateDeficitStats(workspace, selectedMonth),
-    [workspace, selectedMonth]
+  const impactData = useMemo(
+    () => {
+      if (!yearImpact) return [];
+      return prepareImpactData(workspace, selectedMonth);
+    },
+    [yearImpact, workspace, selectedMonth]
   );
 
-  if (impactData.length === 0) {
+  if (!yearImpact) {
     return (
       <div className="text-muted-foreground">Generate year data first</div>
     );
@@ -37,12 +40,12 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
 
   return (
     <div className="space-y-4">
-      <ImpactStats stats={stats} />
+      <ImpactStats stats={yearImpact.stats} />
 
       <SurplusDeficitChart
         data={surplusData}
-        year1Label={stats.year1Label}
-        year2Label={stats.year2Label}
+        year1Label={yearImpact.stats.year1Label}
+        year2Label={yearImpact.stats.year2Label}
       />
 
       <ImpactControls
@@ -54,8 +57,8 @@ export function ImpactTab({ workspace }: ImpactTabProps) {
 
       <OverlaysChart
         data={impactData}
-        year1Label={stats.year1Label}
-        year2Label={stats.year2Label}
+        year1Label={yearImpact.stats.year1Label}
+        year2Label={yearImpact.stats.year2Label}
       />
     </div>
   );

@@ -17,6 +17,7 @@ import type { Workspace } from "@/lib/csvParser";
 import { updateWorkspace } from "@/lib/csvParser";
 import { generateLinearCurve, interpolate } from "@/lib/panel";
 import { GenerationChart } from "@/components/GenerationChart";
+import { calculateYearImpact } from "./ImpactTab.calculations";
 
 interface PanelsTabProps {
   workspace: Workspace;
@@ -94,6 +95,7 @@ export function PanelsTab({ workspace, onUpdate }: PanelsTabProps) {
       panelProfile: scaledSummer,
       winterProfile: scaledWinter,
       generationData: undefined,
+      yearImpact: undefined,
     };
     updateWorkspace(updated);
     onUpdate?.();
@@ -116,6 +118,14 @@ export function PanelsTab({ workspace, onUpdate }: PanelsTabProps) {
     }
     const updated = { ...workspace, generationData: generation };
     updateWorkspace(updated);
+
+    // Calculate year impact data
+    const yearImpact = calculateYearImpact(updated);
+    if (yearImpact) {
+      const finalUpdate = { ...updated, yearImpact };
+      updateWorkspace(finalUpdate);
+    }
+
     onUpdate?.();
   };
 
